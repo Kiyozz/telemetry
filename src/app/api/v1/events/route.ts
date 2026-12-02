@@ -1,9 +1,19 @@
 import { anonymize } from '@/lib/anonymize'
 import { fail, readJson, validationError } from '@/lib/api'
 import { prisma } from '@/lib/db'
+import { limitEvents } from '@/lib/rate-limit'
 import { eventBody } from '@/lib/schemas'
 
 export async function POST(request: Request) {
+  const limit = await limitEvents(request)
+
+  if (limit.limited) {
+    return Response.json(
+      { error: 'Too many events, try again later' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+    )
+  }
+
   const parsed = eventBody.safeParse(await readJson(request))
 
   if (!parsed.success) {
