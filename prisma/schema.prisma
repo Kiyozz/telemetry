@@ -30,3 +30,14 @@ model Event {
   @@index([appId, type], map: "events_app_id_type_idx")
   @@map("events")
 }
+
+/// Fixed-window request counters for POST /api/v1/events. The key holds a keyed hash of the client address,
+/// never the address itself, and rows are deleted once their window has ended.
+model RateLimit {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime @map("expires_at")
+
+  @@index([expiresAt], map: "rate_limits_expires_at_idx")
+  @@map("rate_limits")
+}
